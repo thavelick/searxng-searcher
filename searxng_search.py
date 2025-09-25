@@ -35,7 +35,6 @@ HTTP_UNAUTHORIZED = 401
 HTTP_FORBIDDEN = 403
 
 
-
 def create_parser():
     parser = argparse.ArgumentParser(
         description="Search SearXNG with optional full content and meta extraction",
@@ -54,7 +53,7 @@ Basic search:
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet..."
     }
@@ -66,7 +65,7 @@ With meta info:
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet...",
       "page_title": "Actual Page Title from HTML",
@@ -80,7 +79,7 @@ With full content:
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet...",
       "full_content": "Complete markdown content..."
@@ -91,12 +90,18 @@ With full content:
     )
     parser.add_argument("query", help="Search terms")
     parser.add_argument(
-        "--full-count", "-f", type=int, metavar="N",
-        help=f"Fetch full content AND meta info for N results (max {MAX_ENHANCED_RESULTS}, default {DEFAULT_ENHANCED_RESULTS})"
+        "--full-count",
+        "-f",
+        type=int,
+        metavar="N",
+        help=f"Fetch full content AND meta info for N results (max {MAX_ENHANCED_RESULTS}, default {DEFAULT_ENHANCED_RESULTS})",
     )
     parser.add_argument(
-        "--results", "-n", type=int, metavar="N",
-        help=f"Number of basic results (max {MAX_BASIC_RESULTS}, default {DEFAULT_BASIC_RESULTS})"
+        "--results",
+        "-n",
+        type=int,
+        metavar="N",
+        help=f"Number of basic results (max {MAX_BASIC_RESULTS}, default {DEFAULT_BASIC_RESULTS})",
     )
     return parser
 
@@ -116,13 +121,13 @@ def authenticate_searxng(client, searxng_url, password):
         sys.exit(1)
 
 
-
-
 def search_searxng(query, full_count=None, basic_count=None):
     """Search SearXNG and optionally fetch full content/meta"""
     password = os.getenv("SEARXNG_PASSWORD")
     if not password:
-        print("Error: SEARXNG_PASSWORD environment variable is required", file=sys.stderr)
+        print(
+            "Error: SEARXNG_PASSWORD environment variable is required", file=sys.stderr
+        )
         sys.exit(1)
 
     searxng_url = SEARXNG_URL
@@ -131,7 +136,10 @@ def search_searxng(query, full_count=None, basic_count=None):
     # Validate and set defaults for counts
     if full_count is not None:
         if full_count > MAX_ENHANCED_RESULTS:
-            print(f"Warning: Full content limited to {MAX_ENHANCED_RESULTS} results, using {MAX_ENHANCED_RESULTS}", file=sys.stderr)
+            print(
+                f"Warning: Full content limited to {MAX_ENHANCED_RESULTS} results, using {MAX_ENHANCED_RESULTS}",
+                file=sys.stderr,
+            )
             full_count = MAX_ENHANCED_RESULTS
         elif full_count < 0:
             full_count = 0
@@ -140,7 +148,10 @@ def search_searxng(query, full_count=None, basic_count=None):
 
     if basic_count is not None:
         if basic_count > MAX_BASIC_RESULTS:
-            print(f"Warning: Basic results limited to {MAX_BASIC_RESULTS} results, using {MAX_BASIC_RESULTS}", file=sys.stderr)
+            print(
+                f"Warning: Basic results limited to {MAX_BASIC_RESULTS} results, using {MAX_BASIC_RESULTS}",
+                file=sys.stderr,
+            )
             basic_count = MAX_BASIC_RESULTS
         elif basic_count < 1:
             basic_count = 1
@@ -165,10 +176,7 @@ def search_searxng(query, full_count=None, basic_count=None):
     with httpx.Client(timeout=AUTH_TIMEOUT, cookies=cookies) as client:
         # Try search first
         search_url = f"{searxng_url}/search"
-        params = {
-            "q": f"!startpage {query}",
-            "format": "json"
-        }
+        params = {"q": f"!startpage {query}", "format": "json"}
 
         response = client.get(search_url, params=params)
 
@@ -178,7 +186,10 @@ def search_searxng(query, full_count=None, basic_count=None):
             response = client.get(search_url, params=params)
 
             if response.status_code != HTTP_OK:
-                print(f"Search failed after authentication (HTTP {response.status_code})", file=sys.stderr)
+                print(
+                    f"Search failed after authentication (HTTP {response.status_code})",
+                    file=sys.stderr,
+                )
                 sys.exit(1)
 
         if response.status_code != HTTP_OK:
@@ -201,9 +212,9 @@ def search_searxng(query, full_count=None, basic_count=None):
         processed_results = []
         for i, result in enumerate(results):
             processed_result = {
-                "title": result.get("title", ""),
+                "search_results_title": result.get("title", ""),
                 "url": result.get("url", ""),
-                "search_snippet": result.get("content", "")
+                "search_snippet": result.get("content", ""),
             }
 
             # Add full content AND meta info if within full_count
@@ -219,10 +230,7 @@ def search_searxng(query, full_count=None, basic_count=None):
 
             processed_results.append(processed_result)
 
-        return {
-            "query": query,
-            "results": processed_results
-        }
+        return {"query": query, "results": processed_results}
 
 
 def extract_meta_info(url):
@@ -236,18 +244,20 @@ def extract_meta_info(url):
             response = client.get(url, follow_redirects=True)
             response.raise_for_status()
 
-            soup = BeautifulSoup(response.text, 'html.parser')
+            soup = BeautifulSoup(response.text, "html.parser")
 
             # Extract title
-            title_tag = soup.find('title')
+            title_tag = soup.find("title")
             page_title = title_tag.get_text().strip() if title_tag else ""
 
             # Extract meta description
-            meta_desc_tag = soup.find('meta', attrs={'name': 'description'})
+            meta_desc_tag = soup.find("meta", attrs={"name": "description"})
             if not meta_desc_tag:
-                meta_desc_tag = soup.find('meta', attrs={'property': 'og:description'})
+                meta_desc_tag = soup.find("meta", attrs={"property": "og:description"})
 
-            meta_description = meta_desc_tag.get('content', '').strip() if meta_desc_tag else ""
+            meta_description = (
+                meta_desc_tag.get("content", "").strip() if meta_desc_tag else ""
+            )
 
             return page_title, meta_description
 

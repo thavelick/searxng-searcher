@@ -51,7 +51,7 @@ searxng_search.py "python tutorial" -f 1 -n 8
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet..."
     }
@@ -65,7 +65,7 @@ searxng_search.py "python tutorial" -f 1 -n 8
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet...",
       "page_title": "Actual Page Title from HTML",
@@ -81,7 +81,7 @@ searxng_search.py "python tutorial" -f 1 -n 8
   "query": "search terms",
   "results": [
     {
-      "title": "Page Title",
+      "search_results_title": "Page Title",
       "url": "https://example.com",
       "search_snippet": "Search engine snippet...",
       "full_content": "Complete markdown content..."
@@ -90,7 +90,15 @@ searxng_search.py "python tutorial" -f 1 -n 8
 }
 ```
 
-## Configuration
+## Development
+
+### Makefile Commands
+
+- `make lint` - Run ruff linter with automatic fixes
+- `make format` - Format code with ruff
+- `make help` - Show available commands
+
+### Configuration
 
 The script includes several configurable constants at the top of the file:
 
