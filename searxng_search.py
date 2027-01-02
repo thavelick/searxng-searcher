@@ -16,6 +16,15 @@ SEARXNG_URL = "https://searxng.tristanhavelick.com"
 COOKIE_FILE = "/tmp/searxng_cookies.json"
 JINA_READER_BASE_URL = "https://r.jina.ai"
 
+# SearXNG's limiter answers 429 without Accept-Language, and redirects to the
+# home page unless the Sec-Fetch headers look like a browser opening a page.
+SEARCH_HEADERS = {
+    "Accept-Language": "en-US,en;q=0.9",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-Dest": "document",
+}
+
 # Timeouts and limits
 AUTH_TIMEOUT = 30.0
 META_EXTRACTION_TIMEOUT = 15.0
@@ -169,11 +178,13 @@ def search_searxng(query, full_count=None, basic_count=None):
                 cookie_data = json.load(f)
                 for name, value in cookie_data.items():
                     cookies.set(name, value)
-        except (json.JSONDecodeError, OSError, IOError):
+        except (json.JSONDecodeError, OSError):
             # If cookie file is corrupted, continue without cookies
             pass
 
-    with httpx.Client(timeout=AUTH_TIMEOUT, cookies=cookies) as client:
+    with httpx.Client(
+        timeout=AUTH_TIMEOUT, cookies=cookies, headers=SEARCH_HEADERS
+    ) as client:
         # Try search first
         search_url = f"{searxng_url}/search"
         params = {"q": f"!startpage {query}", "format": "json"}
@@ -201,7 +212,7 @@ def search_searxng(query, full_count=None, basic_count=None):
             cookie_data = dict(client.cookies)
             with open(cookie_file, "w") as f:
                 json.dump(cookie_data, f)
-        except (OSError, IOError):
+        except OSError:
             # If we can't save cookies, continue anyway
             pass
 
